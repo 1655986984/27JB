@@ -28,9 +28,11 @@ jobs:
           ls -l "$HOME/theos/bin/logos.pl"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
 
-      - name: Compile the AppDowngrade tweak into the app
+      - name: Compile the AppDowngrade and FluidityAnim tweaks into the app
         working-directory: jinsb-src
-        run: tools/add_tweak.sh tweak_sources/AppDowngrade
+        run: |
+          tools/add_tweak.sh tweak_sources/AppDowngrade
+          tools/add_tweak.sh tweak_sources/FluidityAnim
 
       - name: Prepare built-in source and stay data
         working-directory: jinsb-src
