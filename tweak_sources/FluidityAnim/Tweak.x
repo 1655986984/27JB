@@ -59,6 +59,24 @@ static NSArray<NSString *> *faHomeKeys(void) {
 
 static NSMutableDictionary<NSString *, NSNumber *> *faOriginals;
 
+// The captured stock responses are kept in jinsb's Library: after a respring
+// SpringBoard's settings are stock again, but without this file the next
+// injection would capture the already-divided values as "originals" and the
+// animation would get slower every time (0.7, then 0.49, ...).
+static NSString *faOriginalsPath(void) {
+    NSString *library = [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES) firstObject];
+    return [library stringByAppendingPathComponent:@"FluidityAnimOriginals.plist"];
+}
+static void faLoadOriginals(void) {
+    if (faOriginals) return;
+    NSDictionary *stored = [NSDictionary dictionaryWithContentsOfFile:faOriginalsPath()];
+    faOriginals = stored ? [stored mutableCopy] : [NSMutableDictionary dictionary];
+    if (stored) NSLog(@"FluidityAnim: %lu stock responses remembered", (unsigned long)stored.count);
+}
+static void faSaveOriginals(void) {
+    [faOriginals writeToFile:faOriginalsPath() atomically:YES];
+}
+
 static double faClamp(double speed) {
     if (!(speed > 0)) return 1;
     return MIN(3.0, MAX(0.15, speed));   // Fluidity's range
@@ -92,6 +110,7 @@ static void faApplyGroup(id settings, NSArray<NSString *> *keys, double speed, B
                 double current = [[settings valueForKeyPath:path] doubleValue];
                 if (!(current > 0)) { (*skipped)++; continue; }
                 faOriginals[key] = @(current);
+                faSaveOriginals();
             }
             double value = restore ? faOriginals[key].doubleValue
                                    : faOriginals[key].doubleValue / speed;
@@ -107,7 +126,7 @@ static void faApplyGroup(id settings, NSArray<NSString *> *keys, double speed, B
 static void faApply(void) {
     id settings = faSettings();
     if (!settings) return;
-    if (!faOriginals) faOriginals = [NSMutableDictionary dictionary];
+    faLoadOriginals();
     NSUInteger applied = 0, skipped = 0;
     if (!faOn("enabled", YES)) {
         faApplyGroup(settings, faOpenKeys(), 1, YES, &applied, &skipped);
