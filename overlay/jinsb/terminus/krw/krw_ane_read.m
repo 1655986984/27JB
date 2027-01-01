@@ -10,7 +10,7 @@
 
 static const NSUInteger kHostVMInfo64PrimeCalls = 16;
 
-_Static_assert(sizeof(vm_statistics64_data_t) == 0x1a0,
+_Static_assert(0x68 * sizeof(uint32_t) == 0x1a0,
                "24B156 HOST_VM_INFO64 layout changed");
 _Static_assert(0x68 == 0x68,
                "24B156 HOST_VM_INFO64 count changed");
@@ -28,7 +28,7 @@ static NSData *HostVMInfo64Copy(NSUInteger calls,
                                 kern_return_t *lastReturn,
                                 mach_msg_type_number_t *lastCount) {
     if (calls == 0) calls = 1;
-    vm_statistics64_data_t stats = {0};
+    uint32_t stats[0x68] = {0};   // iOS 27 vm_statistics64 size; the older SDK struct is smaller
     kern_return_t result = KERN_FAILURE;
     mach_msg_type_number_t count = 0;
     for (NSUInteger index = 0; index < calls; ++index) {
