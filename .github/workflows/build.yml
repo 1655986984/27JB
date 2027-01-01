@@ -24,7 +24,8 @@ jobs:
 
       - name: Install Theos (for logos.pl)
         run: |
-          git clone --depth 1 https://github.com/theos/theos.git "$HOME/theos"
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos"
+          ls -l "$HOME/theos/bin/logos.pl"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
 
       - name: Compile the AppDowngrade tweak into the app
