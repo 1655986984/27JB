@@ -362,6 +362,9 @@ static BOOL adSwipeEnabled(void) {
     return value ? rl_pref_bool("AppDowngrade", "swipe") : YES;
 }
 
+@interface SBIconView : UIView
+@end
+
 %hook SBIconView
 - (void)didMoveToWindow {
     %orig;
