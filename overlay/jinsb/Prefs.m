@@ -98,11 +98,9 @@ static NSDictionary<NSString *, NSArray<NSDictionary *> *> *Schema(void) {
             NOTE(@"For the keyboard of all apps. In the Files app put pictures into On My iPhone > jinsb > Keyboard, then open this app again. After Inject the keyboard shows for a few seconds; keep jinsb open until it is gone. The look also stays when this tweak is turned off or jinsb is closed: choose \"As in iOS\" to take it away."),
         ],
         @"AppDowngrade": @[
-            TX(@"bundleId", @"Bundle ID (com.tencent.xin)", @""),
-            TX(@"version", @"Target version (8.0.70, or a Build ID)", @""),
+            SW(@"swipe", @"Swipe up on an icon to downgrade", YES),
             TX(@"country", @"App Store country (cn / us / hk)", @"cn"),
-            SW(@"start", @"Start downgrade", NO),
-            NOTE(@"Downgrades an App Store app to the version above: fill in the bundle identifier and version, then turn the switch on. It runs once; to run it again turn the switch off and on. Sign in to the App Store with the Apple ID that bought (or got) the app first. The old version is installed over the current one, so back up first if its data matters."),
+            NOTE(@"Swipe up on an app's home-screen icon and pick the version to downgrade to from the panel. Sign in to the App Store with the Apple ID that bought (or got) the app first. The old version is installed over the current one, so back up first if its data matters."),
         ],
         @"Cylinder": @[
             row(@"effect", @"Effect", PrefChoice, @"Cube", @{ @"options": jinsb_cylinder_options() }),
