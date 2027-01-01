@@ -34,6 +34,7 @@
 @interface NSObject (AppDowngradeIcons)
 - (id)icon;                              // SBIconView -> SBIcon
 - (NSString *)applicationBundleID;       // SBApplicationIcon
+- (NSString *)leafIdentifier;            // SBIcon: the bundle id for app icons
 - (id)application;                       // SBApplicationIcon -> SBApplication
 - (NSString *)bundleIdentifier;          // SBApplication
 - (NSString *)displayName;               // SBIcon / SBApplication
@@ -346,7 +347,12 @@ static const char adGestureKey;
             bundleId = [icon applicationBundleID];
         if (!bundleId.length && [icon respondsToSelector:@selector(application)])
             bundleId = [[icon application] bundleIdentifier];
-        if (!bundleId.length) return;   // folder, widget, ...
+        if (!bundleId.length && [icon respondsToSelector:@selector(leafIdentifier)])
+            bundleId = [icon leafIdentifier];
+        if (!bundleId.length || [bundleId hasPrefix:@"com.apple.folder"]) {
+            NSLog(@"AppDowngrade: swipe up, but no app bundle id (icon %@)", icon);
+            return;   // folder, widget, ...
+        }
         NSString *name = [icon respondsToSelector:@selector(displayName)] ? [icon displayName] : nil;
         NSLog(@"AppDowngrade: swipe up on %@ (%@)", name ?: @"?", bundleId);
         if (!adPanel) adShowPanel();     // makes the window and panel
@@ -365,33 +371,51 @@ static BOOL adSwipeEnabled(void) {
 @interface SBIconView : UIView
 @end
 
-%hook SBIconView
-- (void)didMoveToWindow {
-    %orig;
+static void adAttach(UIView *view) {
     @try {
-        if (!self.window) return;
-        if (objc_getAssociatedObject(self, &adGestureKey)) return;
-        UISwipeGestureRecognizer *swipe = [[UISwipeGestureRecognizer alloc]
+        if (!view.window) return;
+        UISwipeGestureRecognizer *swipe = objc_getAssociatedObject(view, &adGestureKey);
+        if (swipe) { swipe.enabled = adSwipeEnabled(); return; }
+        swipe = [[UISwipeGestureRecognizer alloc]
             initWithTarget:[ADIconSwipe shared] action:@selector(ad_swiped:)];
         swipe.direction = UISwipeGestureRecognizerDirectionUp;
         swipe.enabled = adSwipeEnabled();
-        [self addGestureRecognizer:swipe];
-        objc_setAssociatedObject(self, &adGestureKey, swipe, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [view addGestureRecognizer:swipe];
+        objc_setAssociatedObject(view, &adGestureKey, swipe, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         rl_when_app_gone(swipe, @selector(setEnabled:), NO);
     } @catch (NSException *e) {
         NSLog(@"AppDowngrade: adding swipe failed: %@", e);
     }
 }
+// Icons already on screen when the tweak starts never pass didMoveToWindow
+// again, so they are found by scanning; the scan repeats while jinsb lives to
+// catch icon views SpringBoard makes later (new pages, folders, the dock).
+static void adScanIcons(void) {
+    NSArray<UIView *> *views = rl_find_views("SBIconView");
+    for (UIView *view in views) adAttach(view);
+    NSLog(@"AppDowngrade: swipe attached to %lu icon views", (unsigned long)views.count);
+}
+
+%hook SBIconView
+- (void)didMoveToWindow {
+    %orig;
+    adAttach(self);
+}
 %end
 
 %ctor {
     NSLog(@"AppDowngrade: ready. Swipe up on an app icon to pick a version to downgrade to.");
+    adScanIcons();
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{ adScanIcons(); });
+    static dispatch_source_t timer;
+    timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
+    dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC),
+                              5 * NSEC_PER_SEC, NSEC_PER_SEC);
+    dispatch_source_set_event_handler(timer, ^{ adScanIcons(); });
+    dispatch_resume(timer);
     rl_pref_changed("AppDowngrade", ^{
-        BOOL on = adSwipeEnabled();
-        for (UIView *view in rl_find_views("SBIconView")) {
-            UISwipeGestureRecognizer *swipe = objc_getAssociatedObject(view, &adGestureKey);
-            if (swipe) swipe.enabled = on;
-        }
-        if (!on) adClosePanel();
+        adScanIcons();
+        if (!adSwipeEnabled()) adClosePanel();
     });
 }
