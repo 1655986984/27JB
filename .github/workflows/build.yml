@@ -1,4 +1,4 @@
-name: Build jinsb (with AppDowngrade)
+name: Build jinsb (with FluidityAnim)
 
 on:
   push:
@@ -14,9 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download jinsb 2.4.0 source
+      - name: Download jinsb 2.6.0 source
         run: |
-          curl -sL -o jinsb.tar.gz https://codeload.github.com/34306/jinsb/tar.gz/1095b83d68c45fb8f322a9a7f70d57a8756c2c4d
+          curl -sL -o jinsb.tar.gz https://codeload.github.com/34306/jinsb/tar.gz/388ee8c595b944d7ebfc4193faa67a1845eb02a7
           mkdir jinsb-src
           tar xzf jinsb.tar.gz --strip-components=1 -C jinsb-src
           cp -R overlay/. jinsb-src/
@@ -50,14 +50,14 @@ jobs:
         run: |
           mkdir -p Payload
           cp -R jinsb-src/build/Build/Products/Release-iphoneos/jinsb.app Payload/
-          zip -r jinsb-2.4.0-appdowngrade-unsigned.ipa Payload
-          ls -lh jinsb-2.4.0-appdowngrade-unsigned.ipa
+          zip -r jinsb-2.6.0-fluidityanim-unsigned.ipa Payload
+          ls -lh jinsb-2.6.0-fluidityanim-unsigned.ipa
 
       - name: Publish IPA as a release asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${{ github.run_number }}"
-          gh release create "$TAG" jinsb-2.4.0-appdowngrade-unsigned.ipa \
-            --title "jinsb 2.4.0 + AppDowngrade (build ${{ github.run_number }})" \
-            --notes "Unsigned arm64e IPA with the AppDowngrade tweak built in. Sign it with a tool that keeps arm64e; do not use LiveContainer."
+          gh release create "$TAG" jinsb-2.6.0-fluidityanim-unsigned.ipa \
+            --title "jinsb 2.6.0 + FluidityAnim (build ${{ github.run_number }})" \
+            --notes "Unsigned arm64e IPA with the FluidityAnim tweak built in. Sign it with a tool that keeps arm64e; do not use LiveContainer."
