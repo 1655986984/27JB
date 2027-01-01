@@ -102,6 +102,13 @@ static NSDictionary<NSString *, NSArray<NSDictionary *> *> *Schema(void) {
             TX(@"country", @"App Store country (cn / us / hk)", @"cn"),
             NOTE(@"Swipe up on an app's home-screen icon and pick the version to downgrade to from the panel. Sign in to the App Store with the Apple ID that bought (or got) the app first. The old version is installed over the current one, so back up first if its data matters."),
         ],
+        @"FluidityAnim": @[
+            SW(@"enabled", @"Animation speed on", YES),
+            SL(@"openSpeed", @"Open speed", 0.7, 0.15, 3, 0.05),
+            SL(@"closeSpeed", @"Close speed", 0.7, 0.15, 3, 0.05),
+            SW(@"syncHome", @"Home screen follows", YES),
+            NOTE(@"App open/close animation speed, like Fluidity: 0.7 is slower than stock, 1 is stock. Built in, so it stays after jinsb is swiped away, until a respring. Turn the switch off and inject again to restore stock speeds."),
+        ],
         @"Cylinder": @[
             row(@"effect", @"Effect", PrefChoice, @"Cube", @{ @"options": jinsb_cylinder_options() }),
             NOTE(@"Swipe between home screen pages. The effect is recorded for your icon layout and recorded again when the layout changes; it stays until a respring. Effects by the authors of Cylinder and Cylinder Reborn."),
