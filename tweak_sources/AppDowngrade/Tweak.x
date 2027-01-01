@@ -13,6 +13,23 @@
 // signed in to the App Store must be the one that bought (or got) the app; there is
 // no purchaser check here.
 
+// AppStoreDaemon's private classes, declared for the compiler only; the real
+// classes are SpringBoard's and are looked up by name at runtime.
+@interface ASDPurchase : NSObject
+- (void)setItemID:(NSNumber *)itemID;
+- (void)setBundleID:(NSString *)bundleID;
+- (void)setBuyParameters:(NSString *)buyParameters;
+- (void)setIsUpdate:(BOOL)isUpdate;
+- (void)setIsBackgroundUpdate:(BOOL)isBackgroundUpdate;
+- (void)setIsRedownload:(BOOL)isRedownload;
+- (void)setCreatesJobs:(BOOL)createsJobs;
+- (void)setDisplaysOnLockScreen:(BOOL)displaysOnLockScreen;
+@end
+@interface ASDPurchaseManager : NSObject
++ (instancetype)sharedManager;
+- (void)startPurchase:(ASDPurchase *)purchase withResultHandler:(id)handler;
+@end
+
 static NSDictionary *ad_fetchJSON(NSString *url) {
     NSData *data = [NSData dataWithContentsOfURL:[NSURL URLWithString:url]];
     if (!data) return nil;
@@ -70,7 +87,7 @@ static BOOL ad_submit(NSString *bundleId, NSNumber *trackId, NSString *versionId
     NSString *buyParams = [NSString stringWithFormat:
         @"productType=C&price=0&salableAdamId=%@&pricingParameters=pricingParameter&appExtVrsId=%@&clientBuyId=1&installed=0&trolled=1",
         trackId, versionId];
-    id purchase = [[purchaseClass alloc] init];
+    ASDPurchase *purchase = [[purchaseClass alloc] init];
     [purchase setItemID:trackId];
     [purchase setBundleID:bundleId];
     [purchase setBuyParameters:buyParams];
@@ -80,7 +97,7 @@ static BOOL ad_submit(NSString *bundleId, NSNumber *trackId, NSString *versionId
     [purchase setCreatesJobs:YES];
     if ([purchase respondsToSelector:@selector(setDisplaysOnLockScreen:)])
         [purchase setDisplaysOnLockScreen:YES];
-    id manager = [managerClass sharedManager];
+    ASDPurchaseManager *manager = [managerClass sharedManager];
     if (!manager || ![manager respondsToSelector:@selector(startPurchase:withResultHandler:)]) {
         NSLog(@"AppDowngrade: ASDPurchaseManager cannot start purchases");
         return NO;
